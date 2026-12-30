@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok 3C 达人营销数据分析 · Anker 案例</title>
+<meta name="description" content="Anker TikTok 3C 达人营销数据分析：30 位达人明细、互动率看板、数据透视表、VLOOKUP 查询、7 个案例与建库 SOP。">
+<meta name="theme-color" content="#0B0E12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23F2A03D%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27Arial,sans-serif%27 font-weight=%27800%27 font-size=%2715%27 fill=%27%23111%27 text-anchor=%27middle%27%3EZ%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#0B0E12; --panel:#11161C; --panel-2:#151B23; --line:#1F2731; --line-2:#2A3441;
+  --text:#E8EDF3; --text-2:#C3CCD8; --muted:#7E8A99;
+  --accent:#F2A03D; --green:#3FB68B; --red:#E2614D; --blue:#5B8DEF;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --sans:"Inter","Noto Sans SC","PingFang SC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit;font-size:inherit}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--accent);color:#111}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2A3441;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#3A4758}
+::-webkit-scrollbar-track{background:transparent}
+
+.app{height:100vh;display:flex;flex-direction:column;min-width:0}
+.topbar{height:54px;flex:0 0 54px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line);background:#0E1217}
+.brand{display:flex;align-items:center;gap:10px;min-width:max-content}
+.brand-mark{width:28px;height:28px;border-radius:6px;background:var(--accent);color:#161006;font-weight:800;display:grid;place-items:center;font-size:12px;letter-spacing:.02em}
+.brand-txt b{display:block;font-size:14px;font-weight:700;letter-spacing:.01em;line-height:1.25}
+.brand-txt span{display:block;font-size:10.5px;color:var(--muted);line-height:1.3}
+.tabs{display:flex;height:100%;align-items:stretch;overflow-x:auto;scrollbar-width:none;margin-left:6px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:none;color:var(--muted);padding:0 13px;cursor:pointer;position:relative;white-space:nowrap;font-size:13px}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{color:var(--text);font-weight:600}
+.tabs button.on::after{content:"";position:absolute;left:13px;right:13px;bottom:-1px;height:2px;background:var(--accent)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ghost-btn{background:transparent;border:1px solid var(--line-2);color:var(--text-2);font-size:12px;padding:4px 10px;border-radius:5px;cursor:pointer;line-height:1.5}
+.ghost-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;padding:14px 20px 12px;min-height:0;min-width:0}
+.view.on{display:flex}
+#view-lookup.on{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0;min-height:0;display:flex;flex-direction:column}
+.card-h{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.card-h h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+.card-h span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- overview ---- */
+.kpis{flex:0 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.k-l{font-size:11px;color:var(--muted);line-height:1.5}
+.k-v{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.2;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.k-v small{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.k-v.k-amber{color:var(--accent)}
+.k-v.k-red{color:var(--red)}
+.k-s{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov{flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,.94fr) minmax(0,1.08fr);gap:12px}
+#cDonut{grid-column:span 3}#cTier{grid-column:span 3}#cRegion{grid-column:span 3}#cFind{grid-column:span 3}
+#cScatter{grid-column:span 8}#cEr{grid-column:span 4}
+
+.donut-wrap{flex:1;min-height:0;display:flex;align-items:center;gap:14px}
+.donut-box{position:relative;width:146px;height:146px;flex:0 0 146px}
+.donut-box svg{width:100%;height:100%;display:block}
+.donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-c b{font-size:33px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.donut-c span{font-size:10.5px;color:var(--muted);margin-top:3px}
+.donut-lg{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.lg-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto 30px;align-items:center;gap:7px;font-size:11.5px;color:var(--text-2)}
+.lg-row i{width:8px;height:8px;border-radius:2px}
+.lg-row b{font-weight:600;font-size:12px;color:var(--text)}
+.lg-row em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right}
+
+.tier-stack{flex:0 0 auto;display:flex;height:16px;border-radius:4px;overflow:hidden;gap:2px;margin:2px 0 12px}
+.tier-stack i{display:block;height:100%;min-width:3px}
+.tier-list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around}
+.tl-row{display:grid;grid-template-columns:8px 28px minmax(0,1fr) 22px 30px;align-items:center;gap:8px;font-size:12px;color:var(--text-2)}
+.tl-row > i{width:8px;height:8px;border-radius:2px}
+.tl-bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden}
+.tl-bar i{display:block;height:100%;border-radius:3px;background:rgba(91,141,239,.7)}
+.tl-row b{font-weight:600;color:var(--text);text-align:right}
+.tl-row em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right}
+
+.hbars{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+.hrow{display:grid;grid-template-columns:58px minmax(0,1fr) 62px;align-items:center;gap:8px;font-size:12px}
+.hrow .hl{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .tk{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden}
+.hrow .tk i{display:block;height:100%;border-radius:3px;background:var(--green)}
+.hrow .hv{font-family:var(--mono);font-size:11px;color:var(--text);text-align:right;white-space:nowrap}
+.hrow .hv em{font-style:normal;font-size:9.5px;color:var(--muted);margin-left:4px}
+#cRegion .hrow{grid-template-columns:70px minmax(0,1fr) 54px}
+.erbars .hrow{grid-template-columns:18px minmax(0,1fr) 86px 42px;gap:8px}
+.erbars .rn{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.erbars .tk i{background:var(--accent)}
+.erbars .hv{color:var(--accent);font-size:11px}
+
+.find{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;gap:6px}
+.find li{display:flex;flex-direction:column;gap:1px;padding-left:9px;border-left:2px solid var(--line-2)}
+.find li b{font-size:12.5px;font-weight:600;color:var(--text);line-height:1.45}
+.find li b .amber{color:var(--accent);font-family:var(--mono);font-weight:600}
+.find li span:last-child{font-size:11px;color:var(--muted);line-height:1.5}
+
+.sc-wrap{flex:1;min-height:0;position:relative;min-width:0}
+.sc-wrap svg{width:100%;height:100%;display:block}
+.sc-lg{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10.5px;color:var(--muted);padding-top:5px}
+.sc-lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:0}
+.tip{position:absolute;z-index:5;pointer-events:none;background:#1A222C;border:1px solid var(--line-2);border-radius:6px;padding:6px 10px;font-size:11.5px;line-height:1.5;opacity:0;transform:translate(-50%,-108%);transition:opacity .12s;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.tip b{display:block;font-size:12.5px;color:var(--text)}
+.tip span{display:block;color:var(--muted);font-size:11px}
+svg .ax{fill:#8793A3;font-size:10px;font-family:"JetBrains Mono",monospace}
+svg .an{fill:#D5DDE7;font-size:10.5px;font-family:"Inter","Noto Sans SC",sans-serif}
+svg .ql{fill:rgba(232,237,243,.42);font-size:10px;font-family:"Inter","Noto Sans SC",sans-serif;letter-spacing:.02em}
+svg .ql.hot{fill:rgba(242,160,61,.85)}
+svg .pt{cursor:pointer;stroke:transparent;stroke-width:1.4;transition:stroke .12s}
+svg .pt.high{fill:#F2A03D}svg .pt.mid{fill:#3FB68B}svg .pt.low{fill:#6B7889;fill-opacity:.55}svg .pt.brand{fill:#E2614D}
+svg .pt:hover{stroke:#E8EDF3}
+
+/* ---- toolbar + data table ---- */
+.toolbar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.toolbar input[type=search],.toolbar select{height:32px;background:var(--panel);border:1px solid var(--line-2);color:var(--text);border-radius:6px;padding:0 10px;font-size:12px;outline:none}
+.toolbar input[type=search]{width:min(300px,38vw)}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--accent)}
+.toolbar .spacer{flex:1}
+.tool-count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.table-card{flex:1;min-height:0;padding:0;overflow:hidden}
+.table-scroll{flex:1;min-height:0;overflow:auto}
+table.grid{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:1180px}
+table.grid thead th{position:sticky;top:0;z-index:2;background:#151B22;border-bottom:1px solid var(--line-2);text-align:left;padding:6px 10px;font-weight:600;font-size:11.5px;color:var(--text-2);white-space:nowrap}
+table.grid thead th i{display:block;font-style:normal;font-family:var(--mono);font-size:9px;color:var(--muted);font-weight:400;line-height:1.15}
+table.grid thead th.num{text-align:right}
+table.grid thead th.num i{text-align:right}
+table.grid thead th.sortable{cursor:pointer;user-select:none}
+table.grid thead th.sortable:hover{color:var(--text)}
+table.grid thead th.sortable::after{content:" ↕";color:var(--muted);font-size:9px}
+table.grid thead th.sortable.desc::after{content:" ↓";color:var(--accent)}
+table.grid thead th.sortable.asc::after{content:" ↑";color:var(--accent)}
+table.grid tbody td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+table.grid tbody tr:nth-child(even){background:rgba(255,255,255,.014)}
+table.grid tbody tr:hover{background:rgba(242,160,61,.06)}
+td.num{text-align:right;font-family:var(--mono);font-size:12px}
+.c-strong{font-weight:600}
+.c-dim{color:var(--muted)}
+.c-acc{color:var(--accent)}
+td.c-topics{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px !important}
+.table-foot{flex:0 0 28px;border-top:1px solid var(--line);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.table-foot b{color:var(--text);font-weight:600}
+.pri{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+.pri i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pri.ph{color:var(--accent)}.pri.pm{color:var(--green)}.pri.pl{color:var(--muted)}.pri.pb{color:var(--red)}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:3px;border:1px solid rgba(226,97,77,.4);color:var(--red);background:rgba(226,97,77,.08)}
+.link{color:var(--accent);font-size:11.5px;white-space:nowrap}
+.link:hover{text-decoration:underline}
+
+/* ---- pivot ---- */
+.pivot-grid{flex:1;min-height:0;display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px}
+.pivot-main{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.pv-table-card{flex:1.25;min-height:0}
+.pv-chart-card{flex:.8;min-height:0}
+.pv-side{overflow:auto}
+.pvf{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.pvf label{font-size:11px;color:var(--muted)}
+.pvf select,.pvf input{height:32px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--text);border-radius:5px;padding:0 8px;font-size:12.5px;outline:none;width:100%}
+.pvf select:focus,.pvf input:focus{border-color:var(--accent)}
+.pvf select:disabled{color:var(--muted);opacity:.8}
+.pv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.pv-chips span{font-size:10.5px;color:var(--text-2);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:2px 7px;white-space:nowrap}
+.pv-note{font-size:11px;color:var(--muted);line-height:1.7;margin:6px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.pv-scroll{flex:1;min-height:0;overflow:auto}
+table.pivot{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+table.pivot th,table.pivot td{padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.pivot thead th{position:sticky;top:0;z-index:2;background:#151B22;color:var(--text-2);font-weight:600;font-size:11.5px;text-align:right;border-bottom:1px solid var(--line-2)}
+table.pivot thead th.pv-corner{text-align:left;color:var(--muted);font-weight:500}
+table.pivot th.pv-rowh{text-align:left;font-weight:600;color:var(--text);background:var(--panel);position:sticky;left:0;z-index:1}
+table.pivot thead th.pv-corner{position:sticky;left:0;z-index:3}
+table.pivot td.pv-cell{font-family:var(--mono);font-size:12px}
+table.pivot .pv-total{color:var(--accent);font-weight:600;font-family:var(--mono)}
+table.pivot tr.pv-grand th,table.pivot tr.pv-grand td{border-top:1px solid var(--line-2);font-weight:600;background:#141A21}
+table.pivot tr.pv-grand th.pv-rowh{background:#141A21;z-index:1}
+.pv-null{color:var(--muted)}
+.pv-bars{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;gap:4px;overflow:auto;padding-right:2px}
+.pvbar{display:grid;grid-template-columns:96px minmax(0,1fr) 82px;gap:10px;align-items:center;font-size:12px}
+.pvb-l{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvb-t{display:block;height:9px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.pvb-t i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,rgba(242,160,61,.6),var(--accent));transition:width .35s ease}
+.pvb-v{font-family:var(--mono);font-size:11.5px;color:var(--text);text-align:right;white-space:nowrap}
+
+/* ---- lookup ---- */
+.formula-card{padding:10px 14px}
+.fx-bar{display:flex;align-items:center;gap:10px;min-width:0}
+.fx-tag{flex:0 0 auto;font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:1px 7px}
+.fx{font-family:var(--mono);font-size:14px;white-space:nowrap;overflow-x:auto;padding:2px 0;min-width:0}
+.t-fn{color:#79B8FF}.t-val{color:var(--accent)}.t-rng{color:#9DB4D4}.t-idx{color:var(--green)}.t-bool{color:var(--red)}.t-p{color:var(--muted)}
+.lk-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:12px;min-height:0;min-width:0}
+.lk-ctrl{overflow:auto}
+.lk-quick{display:flex;gap:8px;margin:-2px 0 12px}
+.lk-tips{list-style:none;margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.7;display:grid;gap:6px}
+.lk-tips code{font-family:var(--mono);font-size:10.5px;color:var(--text-2);background:var(--panel-2);padding:1px 5px;border-radius:3px}
+.lk-res{overflow:auto}
+.badge{font-size:11px;padding:1px 8px;border-radius:4px;display:inline-block}
+.badge.ok{color:var(--green);background:rgba(63,182,139,.1);border:1px solid rgba(63,182,139,.35)}
+.badge.bad{color:var(--red);background:rgba(226,97,77,.1);border:1px solid rgba(226,97,77,.35)}
+.lk-meta{font-size:11.5px;color:var(--muted)}
+.lk-meta b{color:var(--text-2);font-weight:600}
+.lk-big{font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:4px 0;color:var(--accent);word-break:break-word}
+.lk-big.sm{font-size:21px;line-height:1.4}
+.lk-big.na{color:var(--red)}
+.lk-who{font-size:12px;color:var(--muted)}
+.lk-rowtitle{margin:14px 0 8px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.lk-cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lkc{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:7px 9px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lkc.hit{border-color:var(--accent);background:rgba(242,160,61,.1)}
+.lkc-l{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lkc-l b{font-family:var(--mono);color:var(--text-2);font-weight:500;margin-right:2px}
+.lkc-v{font-size:12px;color:var(--text);line-height:1.45;word-break:break-word}
+.lkc.hit .lkc-v{color:var(--accent);font-weight:600}
+.lk-na{padding:4px 0}
+.lk-na p{font-size:13px;color:var(--text-2);margin:8px 0 0;line-height:1.7}
+.lk-na code{font-family:var(--mono);font-size:11.5px;background:var(--panel-2);padding:1px 5px;border-radius:3px}
+.lk-sub2{color:var(--muted);font-size:12px}
+
+/* ---- cases ---- */
+.cases-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:12px}
+.cases-left{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+#view-cases .case-card{flex:1.15;min-height:0;padding:0;overflow:hidden}
+.side-card{overflow:auto}
+.rate-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:5px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:11.5px}
+.rate-row:first-child{border-top:none;padding-top:2px}
+.rate-tier{font-weight:600;font-family:var(--mono);font-size:11px;color:var(--text)}
+.rate-rng{color:var(--muted)}
+.rate-price{font-family:var(--mono);color:var(--accent);white-space:nowrap;font-size:11px}
+.rate-bar{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
+.rate-bar i{display:block;height:100%;border-radius:2px;background:rgba(242,160,61,.6)}
+.side-note{font-size:11px;line-height:1.7;color:var(--muted);margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.side-h2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.std{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.std li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;font-size:11.5px;line-height:1.65;color:var(--muted)}
+.std li b{font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:500;padding-top:2px}
+.std li strong{color:var(--text-2);font-weight:600}
+table.grid.case-tbl{min-width:0}
+table.grid.case-tbl tbody td{padding:11px 10px;font-size:12.5px;vertical-align:top;white-space:normal;line-height:1.65}
+table.grid.case-tbl tbody td.c-brand{color:var(--text-2);white-space:nowrap}
+table.grid.case-tbl tbody td.c-title{font-weight:600;color:var(--text);min-width:118px}
+table.grid.case-tbl tbody td.c-type{color:var(--text-2);white-space:nowrap}
+table.grid.case-tbl tbody td.c-metrics{font-family:var(--mono);font-size:11px;color:var(--text);line-height:1.75}
+table.grid.case-tbl tbody td.c-play{color:var(--muted)}
+.funnel-card{flex:0 0 auto;padding:11px 16px 12px}
+.funnel-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.funnel-h b{font-size:13px;font-weight:600}
+.funnel-h span{font-size:10.5px;color:var(--muted)}
+.funnel-flow{display:grid;grid-template-columns:1fr 20px 1fr 20px 1fr 20px 1fr;align-items:center;gap:6px}
+.fn .fnv{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.fn .fnl{font-size:10.5px;color:var(--muted);margin-top:1px}
+.fn.accent .fnv{color:var(--accent)}
+.farrow{color:var(--muted);text-align:center;font-family:var(--mono);font-size:12px}
+.funnel-derived{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 18px;border-top:1px dashed var(--line-2);margin-top:8px;padding-top:8px}
+.fd{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+.fd b{font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--text)}
+.fd span{font-size:11px;color:var(--muted)}
+
+/* ---- SOP + templates ---- */
+.sop-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.05fr .95fr;gap:12px}
+.sop-card,.tpl-card{overflow:auto}
+table.sop-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.sop-tbl th{font-size:11px;color:var(--muted);text-align:left;font-weight:500;padding:0 8px 5px 0;border-bottom:1px solid var(--line)}
+.sop-tbl td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6;font-size:12.3px}
+.sop-tbl td.s-no{font-family:var(--mono);font-size:11px;color:var(--accent);width:24px;white-space:nowrap}
+.sop-tbl td.s-act{font-weight:600;white-space:nowrap;width:68px;color:var(--text)}
+.sop-tbl td.s-txt{color:var(--muted)}
+.gantt-title{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin:11px 0 8px;border-top:1px solid var(--line);padding-top:9px}
+.gantt-title span:first-child{color:var(--text-2);font-weight:500;white-space:nowrap}
+.gantt-title span:last-child{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;height:22px}
+.g-lbl{font-size:11px;color:var(--text-2);white-space:nowrap}
+.g-track{position:relative;height:100%;background-image:linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:calc(100% / 19) 100%}
+.g-track i{position:absolute;top:50%;transform:translateY(-50%);height:6px;border-radius:3px;background:rgba(242,160,61,.38)}
+.g-track i.hl{height:10px;background:var(--accent)}
+.g-axis{position:relative;height:16px;margin:2px 0 0 114px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;color:var(--muted)}
+.g-axis span{position:absolute;top:4px;white-space:nowrap}
+.tpl{border-top:1px solid var(--line);padding:12px 0 11px}
+.tpl:first-of-type{border-top:none;padding-top:0}
+.tpl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.tpl-h b{font-size:12px;font-weight:600}
+.tpl p{font-size:12.8px;line-height:1.72;color:var(--text-2);margin:0}
+.talk-note{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:11.5px;line-height:1.75;color:var(--muted)}
+.talk-note b{display:block;color:var(--text-2);font-weight:600;margin-bottom:2px}
+.copy-btn{background:transparent;border:1px solid var(--line-2);color:var(--text-2);font-size:11px;padding:1px 9px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.done{color:var(--green);border-color:rgba(63,182,139,.5)}
+
+/* ---- statusbar + modal ---- */
+.statusbar{height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;border-top:1px solid var(--line);background:#0E1217;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.statusbar .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:7px;vertical-align:1px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(4,6,9,.72);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal-box{width:min(920px,94vw);max-height:84vh;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.modal-h h3{font-size:14px;font-weight:600;margin:0}
+.modal-b{overflow:auto;padding:10px 16px 16px}
+.src-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.src-list li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline;font-size:11.5px;line-height:1.6}
+.src-list li .n{font-family:var(--mono);font-size:10px;color:var(--accent);flex:0 0 18px}
+.src-list li a{color:var(--text-2)}
+.src-list li a:hover{color:var(--accent)}
+.src-list li em{display:block;font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:1px}
+.src-note{font-size:11px;color:var(--muted);line-height:1.75;margin:12px 0 0}
+
+/* ---- narrow / short screens: fall back to scrollable layout ---- */
+@media (max-width:1120px),(max-height:700px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  .main{position:static}
+  .view{position:static;padding:12px}
+  .view.on{display:flex}
+  #view-lookup.on{display:flex}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov{display:flex;flex-direction:column}
+  .ov .card{min-height:240px}
+  .sc-wrap{flex:none}
+  .sc-wrap svg{height:auto;width:100%}
+  .pivot-grid{grid-template-columns:1fr}
+  .pv-table-card,.pv-chart-card{min-height:240px}
+  .lk-grid{grid-template-columns:1fr}
+  .lk-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topbar{height:auto;flex-wrap:wrap;padding:8px 12px;gap:6px 12px}
+  .tabs{order:3;width:100%;height:34px;margin-left:0}
+  .tabs button{padding:0 12px}
+  .statusbar{height:auto;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 12px;white-space:normal}
+  .sop-grid{grid-template-columns:1fr}
+  .cases-grid{grid-template-columns:1fr}
+  table.grid.case-tbl{min-width:860px}
+  .case-card .table-scroll{-webkit-overflow-scrolling:touch}
+  .funnel-flow{grid-template-columns:1fr 1fr}
+  .farrow{display:none}
+  .funnel-derived{grid-template-columns:1fr 1fr}
+  .src-list{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">ZX</span><div class="brand-txt"><b>TikTok 3C 达人营销数据分析</b><span>Anker 案例拆解 · 30 位达人样本 · 2026.12</span></div></div>
+    <nav class="tabs" id="tabs" aria-label="页面导航">
+      <button type="button" data-view="overview" class="on">总览</button>
+      <button type="button" data-view="data">达人明细</button>
+      <button type="button" data-view="pivot">数据透视表</button>
+      <button type="button" data-view="lookup">VLOOKUP</button>
+      <button type="button" data-view="cases">案例拆解</button>
+      <button type="button" data-view="sop">流程与模板</button>
+    </nav>
+    <div class="top-right"><button type="button" class="ghost-btn" id="srcOpen">数据来源</button><span>截至 2026-12-30</span></div>
+  </header>
+
+  <main class="main">
+
+    <!-- ===== 总览 ===== -->
+    <section class="view on" id="view-overview">
+      <div class="kpis">
+      <div class="kpi"><span class="k-l">达人样本</span><div class="k-v">30</div><span class="k-s">覆盖 9 个地区 · 4 个品牌自营号</span></div>
+      <div class="kpi"><span class="k-l">高优先级</span><div class="k-v k-amber">13<small>/ 30 · 43%</small></div><span class="k-s">头部 8 · 尾部 3 · 腰部 1 · 纳米 1</span></div>
+      <div class="kpi"><span class="k-l">非品牌号平均互动率</span><div class="k-v">4.8<small>%</small></div><span class="k-s">26 位非品牌号 · 第三方估算</span></div>
+      <div class="kpi"><span class="k-l">美国受众</span><div class="k-v">21<small>/ 30 · 70%</small></div><span class="k-s">其余 9 位分布在 8 个地区</span></div>
+      <div class="kpi"><span class="k-l">品牌自营号</span><div class="k-v k-red">4<small>位 · 仅观察</small></div><span class="k-s">互动率 0.2% – 1.9%</span></div>
+      </div>
+      <div class="ov">
+        <div class="card" id="cDonut">
+          <div class="card-h"><h3>优先级构成</h3><span>共 30 位达人</span></div>
+          <div class="donut-wrap">
+            <div class="donut-box"><svg id="donut" viewBox="0 0 200 200" aria-label="优先级构成"></svg><div class="donut-c"><b id="donutPct">43%</b><span>高优先级</span></div></div>
+            <div class="donut-lg" id="donutLg"></div>
+          </div>
+        </div>
+        <div class="card" id="cTier">
+          <div class="card-h"><h3>粉丝层级分布</h3><span>头部 / 腰部 / 尾部 / 纳米</span></div>
+          <div class="tier-stack" id="tierStack"></div>
+          <div class="tier-list" id="tierList"></div>
+        </div>
+        <div class="card" id="cRegion">
+          <div class="card-h"><h3>受众地区分布</h3><span>9 个地区</span></div>
+          <div class="hbars" id="regionBars"></div>
+        </div>
+        <div class="card" id="cFind">
+          <div class="card-h"><h3>关键发现</h3><span>数据要点</span></div>
+          <ol class="find" id="findList">
+        <li><b><span class="amber">21 / 30</span> 美国受众（70%）</b><span>占比最高，其余 9 位分布在 8 个地区；其中英国 2 位</span></li>
+        <li><b><span class="amber">4 位</span> 小号高互动（&lt;100 万粉且互动率 ≥ 5%）</b><span>Oandys 17.0% · Tech Gear Talk 11.0% · Apple Explained 6.0% · Yendry Cayo Tech 6.0%</span></li>
+        <li><b><span class="amber">0.2% – 1.9%</span> 品牌自营号互动率</b><span>4 个品牌号（CUKTECH ×2 / AnkerOfficial / Anker Adventures）只做竞品观察，不进邀约名单</span></li>
+        <li><b><span class="amber">0.0%</span> · ROMINA 2,180 万粉</b><span>粉丝最多、互动最冷；按粉丝量排序会把她排第一</span></li>
+          </ol>
+        </div>
+        <div class="card" id="cScatter">
+          <div class="card-h"><h3>粉丝量 × 互动率</h3><span>对数横轴 · 阈值 100 万粉 / 5%</span></div>
+          <div class="sc-wrap"><svg id="scatter" viewBox="0 0 860 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="粉丝量与互动率散点图"></svg><div class="tip" id="scTip"></div></div>
+          <div class="sc-lg"><span><i style="background:#F2A03D"></i>高优先级</span><span><i style="background:#3FB68B"></i>中优先级</span><span><i style="background:#6B7889"></i>低优先级</span><span><i style="background:#E2614D"></i>品牌自营号</span></div>
+        </div>
+        <div class="card" id="cEr">
+          <div class="card-h"><h3>互动率 Top 10</h3><span>非品牌号</span></div>
+          <div class="hbars erbars" id="erBars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 达人明细 ===== -->
+    <section class="view" id="view-data">
+      <div class="toolbar">
+        <input type="search" id="dtSearch" placeholder="搜索达人 / 账号 / 标签 / 地区">
+        <select id="dtLevel" aria-label="层级筛选"><option value="all">全部层级</option><option value="头部">头部</option><option value="腰部">腰部</option><option value="尾部">尾部</option><option value="纳米">纳米</option></select>
+        <select id="dtPri" aria-label="优先级筛选"><option value="all">全部优先级</option><option value="高">高</option><option value="中">中</option><option value="低">低</option><option value="观察">观察</option></select>
+        <select id="dtAcct" aria-label="账号类型筛选"><option value="all">全部账号类型</option><option value="达人">达人</option><option value="品牌自营号">品牌自营号</option></select>
+        <span class="spacer"></span>
+        <span class="tool-count" id="dtCount">30 / 30 条</span>
+      </div>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="grid" id="dtTable">
+            <thead><tr>
+              <th class="num" data-k="no"><i>A</i>序号</th>
+              <th data-k="name"><i>B</i>达人名称</th>
+              <th data-k="handle"><i>C</i>TikTok 账号</th>
+              <th class="num sortable" data-k="followers"><i>D</i>粉丝数</th>
+              <th class="num sortable" data-k="views"><i>E</i>单条播放（估）</th>
+              <th class="num sortable" data-k="er"><i>G</i>互动率</th>
+              <th class="num sortable" data-k="vr"><i>H</i>播放 / 粉丝比</th>
+              <th data-k="region"><i>I</i>地区</th>
+              <th data-k="topics"><i>J</i>内容标签</th>
+              <th data-k="acct"><i>L</i>账号类型</th>
+              <th data-k="level"><i>M</i>达人分层</th>
+              <th data-k="pri"><i>N</i>建联优先级</th>
+              <th data-k="link"><i>P</i>主页</th>
+            </tr></thead>
+            <tbody id="dtBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot"><span>显示 <b id="dtShown">30</b> / 30 条 · 点击带 ↕ 的表头排序，空值排最后</span><span>省略列：F 平均点赞 · K 受众画像 · O 数据来源 · Q 备注（完整 17 列见资源库 Excel）</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 数据透视表 ===== -->
+    <section class="view" id="view-pivot">
+      <div class="pivot-grid">
+        <div class="card pv-side">
+          <div class="card-h"><h3>字段设置</h3><span>数据透视表</span></div>
+          <div class="pvf"><label for="pvRow">行 Rows</label><select id="pvRow"></select></div>
+          <div class="pvf"><label for="pvCol">列 Columns</label><select id="pvCol"></select></div>
+          <div class="pvf"><label for="pvVal">值 Values</label><select id="pvVal"></select></div>
+          <div class="pvf"><label for="pvFilter">筛选 Filters</label><select id="pvFilter"><option value="all">全部达人（30）</option><option value="nonbrand">仅非品牌号（26）</option></select></div>
+          <div class="pv-chips" id="pvChips"></div>
+          <p class="pv-note">数据源：达人资源库 A3:Q33（30 行 × 17 列）。切换行、列、值与筛选，右侧表格和图表实时重算；单元格底色越深表示数值越大。平均类指标按原始明细求均值，不是对单元格均值再平均。</p>
+        </div>
+        <div class="pivot-main">
+          <div class="card pv-table-card">
+            <div class="card-h"><h3 id="pvTitle">透视表</h3><span id="pvDesc"></span></div>
+            <div class="pv-scroll"><table class="pivot" id="pvTable"></table></div>
+          </div>
+          <div class="card pv-chart-card">
+            <div class="card-h"><h3 id="pvChartTitle">按行汇总</h3><span id="pvChartSub"></span></div>
+            <div class="pv-bars" id="pvBars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VLOOKUP ===== -->
+    <section class="view" id="view-lookup">
+      <div class="card formula-card">
+        <div class="fx-bar"><span class="fx-tag">fx</span><div class="fx" id="lkFormula"></div></div>
+      </div>
+      <div class="lk-grid">
+        <div class="card lk-ctrl">
+          <div class="card-h"><h3>查询参数</h3><span>lookup_value · col_index_num</span></div>
+          <div class="pvf"><label for="lkVal">查找值（TikTok 账号，C 列）</label><input id="lkVal" list="handleList" autocomplete="off" spellcheck="false" placeholder="输入账号，如 oandystech"></div>
+          <datalist id="handleList"><option value="cuktech_official">CUKTECH_official</option><option value="cuktech_asia">cuktech_asia</option><option value="appleexplainedofficial">Apple Explained</option><option value="nathanespinoza">Nathan Espinoza</option><option value="oandystech">Oandys</option><option value="yendrycayo_tech">Yendry Cayo Tech</option><option value="rominagafur">ROMINA</option><option value="valstechtalk">Val</option><option value="ankerofficial">AnkerOfficial</option><option value="techgeartalk">Tech Gear Talk</option><option value="cedlom">cedlom</option><option value="milesabovetech">Milesabovetech</option><option value="makhirtech">Techboi</option><option value="appleshark.com">Ammar Hakim</option><option value="anker_adventures">Anker Adventures</option><option value="carterpcs">Carterpcs</option><option value="corbinmillet">Corbin</option><option value="kylekruegerr">Kyle Krueger</option><option value="setupspawn">Matty McTech</option><option value="imparkerburton">Parker Burton</option><option value="techjoyce">TechJoyce</option><option value="mrwhosetheboss">Mrwhosetheboss</option><option value="falsaif">Faisal Alsaif</option><option value="tatechtips">TA Tech Tips</option><option value="pabloelectrum">Pablo Emiliano Sánchez Campos</option><option value="granatka94">Гратка — про VR и девайсы</option><option value="rafatatay">Rafa Estelles Tatay</option><option value="addict.tech">addict.tech</option><option value="scottpolderman">Scott Polderman</option><option value="soyhappytips">Happy Tech</option></datalist>
+          <div class="lk-quick"><button type="button" class="ghost-btn" id="lkRandom">随机换一个</button><button type="button" class="ghost-btn" id="lkMiss">测试查不到的值</button></div>
+          <div class="pvf"><label for="lkCol">返回列（col_index_num）</label><select id="lkCol"></select></div>
+          <div class="pvf"><label for="lkMode">匹配方式（range_lookup）</label><select id="lkMode" disabled><option>FALSE · 精确匹配</option></select></div>
+          <ul class="lk-tips">
+            <li>查找区域 <code>$C$4:$Q$33</code> 必须从被查找的列（C 列 账号）开始。</li>
+            <li><code>FALSE</code> 表示精确匹配，账号列里找不到就返回 <code>#N/A</code>。</li>
+            <li>返回列是从 C 列往右数的第 N 列：C=1、D=2 … Q=15。</li>
+          </ul>
+        </div>
+        <div class="card lk-res">
+          <div class="card-h"><h3>查询结果</h3><span id="lkBadge"></span></div>
+          <div id="lkOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 案例拆解 ===== -->
+    <section class="view" id="view-cases">
+      <div class="cases-grid">
+        <div class="cases-left">
+          <div class="card case-card">
+            <div class="table-scroll">
+              <table class="grid case-tbl">
+                <thead><tr><th>#</th><th>品牌</th><th>案例</th><th>类型</th><th>关键数据</th><th>打法要点</th></tr></thead>
+                <tbody>          <tr>
+            <td class="mono c-dim">01</td><td class="c-brand">Anker</td><td class="c-title">622 MagGo 磁吸充电宝</td><td class="c-type">爆品打法</td>
+            <td class="c-metrics">1,200 达人 · 2,600+ 视频 · 124.6K 销量 · $2.9M 销售额</td><td class="c-play">12% 高佣 + 千级达人铺量 + 品牌号开箱演示 + 达人素材投流</td>
+          </tr>
+          <tr>
+            <td class="mono c-dim">02</td><td class="c-brand">Anker</td><td class="c-title">Coachella 2025 科切拉</td><td class="c-type">节日 Campaign</td>
+            <td class="c-metrics">官方充电合作伙伴 · 核心受众 18–34 岁 · 话题 #PoweredByAnker</td><td class="c-play">UGC 话题 + VIP 门票 + 跨圈层生活方式达人，从“现场手机没电”切入</td>
+          </tr>
+          <tr>
+            <td class="mono c-dim">03</td><td class="c-brand">Anker</td><td class="c-title">Anker Japan 品牌日</td><td class="c-type">短视频 + 直播</td>
+            <td class="c-metrics">110 名达人 · 150 条视频 · 270 小时直播 · 3 天全品类第 1</td><td class="c-play">只选有 3C 带货实绩的达人；提前预告；统一视频“型”；三天集中发布</td>
+          </tr>
+          <tr>
+            <td class="mono c-dim">04</td><td class="c-brand">Anker</td><td class="c-title">NANO 快充头（2021）</td><td class="c-type">内容类型测试</td>
+            <td class="c-metrics">600 万系列播放 · 4 种内容形式</td><td class="c-play">深度测评 + 口播种草最佳；情景剧场 / 产品植入作为补充</td>
+          </tr>
+          <tr>
+            <td class="mono c-dim">05</td><td class="c-brand">Anker</td><td class="c-title">印尼 TikTok 矩阵（2022）</td><td class="c-type">矩阵号</td>
+            <td class="c-metrics">官号 65 万粉 · 话题 7,620 万观看</td><td class="c-play">官方矩阵号 + 垂类与泛娱乐 / 家居 / 美妆达人 + 话题标签</td>
+          </tr>
+          <tr>
+            <td class="mono c-dim">06</td><td class="c-brand">Basemo（对标）</td><td class="c-title">隐形支架充电线</td><td class="c-type">尾部铺量</td>
+            <td class="c-metrics">1,700+ 达人 · $88 万视频带货 · 6K 粉单条 1,120 万播放</td><td class="c-play">30 天轻量化、矩阵化：免费样品 + 高佣金，中腰部 / 尾部达人铺量</td>
+          </tr>
+          <tr>
+            <td class="mono c-dim">07</td><td class="c-brand">Drizzly（对标）</td><td class="c-title">胶囊充电宝</td><td class="c-type">场景 UGC</td>
+            <td class="c-metrics">953+ 建联 · 2,512 条带货视频 · 单条 320 万播放</td><td class="c-play">把充电宝拍成包挂 / 穿搭 / 旅行单品，脱离参数对比</td>
+          </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card funnel-card">
+      <div class="funnel-h"><b>Anker 622 MagGo · 带货数据链路</b><span>公开数据 · 单位换行为测算 · 非官方披露</span></div>
+      <div class="funnel-flow">
+        <div class="fn"><div class="fnv">1,200</div><div class="fnl">带货达人</div></div><div class="farrow">→</div>
+        <div class="fn"><div class="fnv">2,600+</div><div class="fnl">带货视频</div></div><div class="farrow">→</div>
+        <div class="fn"><div class="fnv">124.6K</div><div class="fnl">累计销量</div></div><div class="farrow">→</div>
+        <div class="fn accent"><div class="fnv">$2.9M</div><div class="fnl">累计销售额</div></div>
+      </div>
+      <div class="funnel-derived">
+        <div class="fd"><b>≈ $2,417</b><span>单达人平均产出</span></div>
+        <div class="fd"><b>≈ 48 单</b><span>单条视频平均出单</span></div>
+        <div class="fd"><b>≈ $23.3</b><span>件均售价（推算）</span></div>
+        <div class="fd"><b>12%</b><span>公开佣金比例</span></div>
+      </div>
+          </div>
+        </div>
+        <div class="card side-card">
+          <div class="card-h"><h3>公开报价参考</h3><span>每条 · BrandsForCreators 2026-12</span></div>
+          <div class="rates">
+            <div class="rate-row"><span class="rate-tier">Nano</span><span class="rate-rng">1K – 10K 粉</span><span class="rate-price">$50 – $250</span><span class="rate-bar"><i style="width:6%"></i></span></div>
+            <div class="rate-row"><span class="rate-tier">Micro</span><span class="rate-rng">10K – 100K 粉</span><span class="rate-price">$250 – $1,500</span><span class="rate-bar"><i style="width:18%"></i></span></div>
+            <div class="rate-row"><span class="rate-tier">Mid-tier</span><span class="rate-rng">100K – 500K 粉</span><span class="rate-price">$1,500 – $5,000</span><span class="rate-bar"><i style="width:38%"></i></span></div>
+            <div class="rate-row"><span class="rate-tier">Macro</span><span class="rate-rng">500K – 1M 粉</span><span class="rate-price">$5,000 – $15,000</span><span class="rate-bar"><i style="width:62%"></i></span></div>
+            <div class="rate-row"><span class="rate-tier">Mega</span><span class="rate-rng">1M+ 粉</span><span class="rate-price">$15,000 – $100,000+</span><span class="rate-bar"><i style="width:100%"></i></span></div>
+          </div>
+          <p class="side-note">微 / 尾部达人多数接受「免费样品 + 佣金」，预算有限时优先走寄样 + Affiliate。</p>
+          <div class="card-h side-h2"><h3>选人 5 条标准</h3><span>硬条件</span></div>
+          <ol class="std">
+            <li><b>01</b><span><strong>受众国家：</strong>美国受众占比 ≥ 60%，有美国本地生活场景（通勤 / 旅行 / 宿舍 / 户外）。</span></li>
+            <li><b>02</b><span><strong>互动率：</strong>≥ 5% 优先；低于 2% 要怀疑买粉或账号不活跃。</span></li>
+            <li><b>03</b><span><strong>活跃度：</strong>近 30 天有更新、有挂车或品牌合作记录，评论区有 “link? / how much?”。</span></li>
+            <li><b>04</b><span><strong>内容匹配：</strong>充电 / 磁吸 / 桌面 / 旅行 / 音频标签；一条爆款比粉丝量更有说服力。</span></li>
+            <li><b>05</b><span><strong>优先级：</strong>高 = 互动率 ≥ 5% 且粉丝 ≥ 1 万，或播放 / 粉丝比 ≥ 100% 且互动率 ≥ 1%。</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 流程与模板 ===== -->
+    <section class="view" id="view-sop">
+      <div class="sop-grid">
+        <div class="card sop-card">
+          <div class="card-h"><h3>8 步建库 SOP</h3><span>搜索 → 建库 → 邀约 → 复盘</span></div>
+          <table class="sop-tbl">
+            <thead><tr><th>#</th><th>动作</th><th>要点</th></tr></thead>
+            <tbody>          <tr><td class="s-no">01</td><td class="s-act">搜索</td><td class="s-txt">TikTok 搜品类词与标签：#techtok #gadgetreview #magsafe #powerbank #iphonetricks #desksetup；同步看 TikTok Shop 榜单、达人广场。</td></tr>
+          <tr><td class="s-no">02</td><td class="s-act">初筛</td><td class="s-txt">主页看三件事：粉丝国家分布、近 30 天视频均播、有没有挂车 / 广告标注；评论区有 “link?” 就是带货信号。</td></tr>
+          <tr><td class="s-no">03</td><td class="s-act">建库</td><td class="s-txt">按资源库 17 列字段录入，按粉丝量分层 + 互动率 / 播放粉比打高 / 中 / 低优先级，记录建联入口。</td></tr>
+          <tr><td class="s-no">04</td><td class="s-act">邀约</td><td class="s-txt">先提一条他的具体视频（证明真看过）→ 说清合作形式（寄样 / 样品 + 佣金）→ 明确交付物和排期。</td></tr>
+          <tr><td class="s-no">05</td><td class="s-act">寄样</td><td class="s-txt">确认收货地址、产品型号与送达时间；把快递单号写进资源库备注，48 小时后跟进。</td></tr>
+          <tr><td class="s-no">06</td><td class="s-act">脚本确认</td><td class="s-txt">给 3 句话结构：0–3 秒痛点 Hook / 产品真实演示 / 明确 CTA；要求 1 处品牌词 + 1 个核心卖点。</td></tr>
+          <tr><td class="s-no">07</td><td class="s-act">内容审核</td><td class="s-txt">核对品牌词拼写、卖点表述是否准确、竞品是否露出、是否标注 #ad；修改不超过 1 轮，避免拖过排期。</td></tr>
+          <tr><td class="s-no">08</td><td class="s-act">发布复盘</td><td class="s-txt">回收播放、完播、互动率、点击、GMV；把高转化视频拆成脚本模板；优质素材交给投放同事加热。</td></tr>
+            </tbody>
+          </table>
+          <div class="gantt-title"><span>Campaign 排期模板（以品牌日 D0 为轴）</span><span>提前 2 周建库 → 提前 3 天预热 → D0–D2 集中发布 → D+2–D+5 复盘</span></div>
+          <div class="gantt">
+        <div class="g-row"><span class="g-lbl">达人筛选 · 建库</span><div class="g-track"><i class="" style="left:0.0%;width:21.1%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">建联邀约</span><div class="g-track"><i class="" style="left:10.5%;width:21.1%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">寄样 · 物流跟进</span><div class="g-track"><i class="" style="left:15.8%;width:31.6%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">脚本确认</span><div class="g-track"><i class="" style="left:26.3%;width:21.1%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">内容拍摄</span><div class="g-track"><i class="" style="left:36.8%;width:26.3%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">预热预告</span><div class="g-track"><i class="" style="left:57.9%;width:15.8%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">集中发布 + 直播</span><div class="g-track"><i class="hl" style="left:73.7%;width:10.5%"></i></div></div>
+        <div class="g-row"><span class="g-lbl">数据回收 · 复盘</span><div class="g-track"><i class="" style="left:84.2%;width:15.8%"></i></div></div>
+          </div>
+          <div class="g-axis"><span style="left:0">D-14</span><span style="left:36.8%;transform:translateX(-50%)">D-7</span><span style="left:73.7%;transform:translateX(-50%)">D0</span><span style="right:0">D+5</span></div>
+        </div>
+        <div class="card tpl-card">
+          <div class="card-h"><h3>英文邀约模板</h3><span>复制后替换 { } 变量</span></div>
+          
+        <div class="tpl">
+          <div class="tpl-h"><b>① 初次邀约（DM / 邮件）</b><button class="copy-btn" type="button" data-copy="tpl0">复制</button></div>
+          <p id="tpl0">Hi {Name} — I’m {Your Name} from {Brand}’s creator partnerships team. I just watched your {specific video} and loved how you {specific detail}. We’re launching {Product} and think your audience would genuinely find it useful. Would you be open to a paid TikTok collaboration (or gifting + affiliate commission)? Happy to share the brief and rate card.</p>
+        </div>
+
+        <div class="tpl">
+          <div class="tpl-h"><b>② 寄样后确认脚本</b><button class="copy-btn" type="button" data-copy="tpl1">复制</button></div>
+          <p id="tpl1">Hi {Name} — quick follow-up: we can ship {Product} within 48 hours. Deliverable: 1 TikTok video (30–45s) — 0–3s pain-point hook, product in use, clear CTA. We allow one round of revisions and would like to confirm the script before filming. Could you share your rate and earliest posting date?</p>
+        </div>
+
+        <div class="tpl">
+          <div class="tpl-h"><b>③ 内容审核反馈</b><button class="copy-btn" type="button" data-copy="tpl2">复制</button></div>
+          <p id="tpl2">Thanks — the cut looks great! Two small tweaks before posting: 1) please show the brand name “{Brand}” on screen at 0:05; 2) add #ad in the caption. Everything else is approved — thanks for the quick turnaround.</p>
+        </div>
+          <div class="talk-note"><b>面试口径 · 30 秒</b>这个项目是我用公开榜单做的桌面研究：30 位达人按互动率、播放 / 粉丝比分层，建了资源库，用透视表和 VLOOKUP 做汇总查询，又拆了 Anker 磁吸充电宝 1,200 个达人带货的链路。它对应的是达人 BD 的选人、建库、邀约和数据回收流程，不是实际投放。</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="statusbar">
+    <span><i class="dot"></i>个人桌面研究 · 公开数据 · 非实际投放</span>
+    <span>数据来源：NanoInfluencer / Buzzlytics / Orbitvibe / BrandsForCreators / 公开报道 · 第三方估算，非官方披露</span>
+  </footer>
+</div>
+
+<!-- Sources modal -->
+<div class="modal" id="srcModal" role="dialog" aria-modal="true" aria-label="数据来源">
+  <div class="modal-box">
+    <div class="modal-h"><h3>数据来源（14 条）与口径说明</h3><button type="button" class="ghost-btn" id="srcClose">关闭</button></div>
+    <div class="modal-b">
+      <ol class="src-list"><li><span class="n">01</span><span><a href="https://www.nanoinfluencer.ai/top/TikTok/Mobile-Charging-channels/us" target="_blank" rel="noopener">NanoInfluencer · Top 30 Mobile Charging TikTok influencers in US（2025-12-30 更新）</a><em>nanoinfluencer.ai</em></span></li>
+<li><span class="n">02</span><span><a href="https://www.buzzlytics.io/top/tiktok/tech" target="_blank" rel="noopener">Buzzlytics · Top 50 Tech TikTok Accounts（2026-12）</a><em>buzzlytics.io</em></span></li>
+<li><span class="n">03</span><span><a href="https://orbitvibe.com/rankings/tiktok/tech-creators" target="_blank" rel="noopener">Orbitvibe · Top Tech Creators on TikTok 2026（2026-12-25 更新）</a><em>orbitvibe.com</em></span></li>
+<li><span class="n">04</span><span><a href="https://brandsforcreators.com/tiktok/tech-influencers" target="_blank" rel="noopener">BrandsForCreators · TikTok Tech Influencers 2026: Rates &amp; Hiring（2026-12-01）</a><em>brandsforcreators.com</em></span></li>
+<li><span class="n">05</span><span><a href="https://www.qizansea.com/33451.html" target="_blank" rel="noopener">奇赞 · 2000 个达人带出 500 万美金销售额？Anker TT 美国小店数据分析（2024-01-31）</a><em>qizansea.com</em></span></li>
+<li><span class="n">06</span><span><a href="https://www.cifnews.com/article/185296" target="_blank" rel="noopener">雨果跨境 / 海玛 · 为啥「科切拉音乐节」是出海品牌必争之地？（2026-04-21）</a><em>cifnews.com</em></span></li>
+<li><span class="n">07</span><span><a href="https://www.cyberagent-adagency.com/works/1020/" target="_blank" rel="noopener">CyberAgent AD.AGENCY · Anker Japan TikTok Shop 品牌日案例（2026-09-14）</a><em>cyberagent-adagency.com</em></span></li>
+<li><span class="n">08</span><span><a href="https://m.10100.com/article/22006433" target="_blank" rel="noopener">大数跨境 · Anker 和 SHEIN 是如何做 TikTok 营销的？（2021-08-27）</a><em>10100.com</em></span></li>
+<li><span class="n">09</span><span><a href="https://upkuajing.com/blog/?p=6952" target="_blank" rel="noopener">跨境魔方 · 双十一爆单的 Anker 如何在印尼做社媒推广？（2022-12-16）</a><em>upkuajing.com</em></span></li>
+<li><span class="n">10</span><span><a href="https://m.sohu.com/a/972318290_121689280/" target="_blank" rel="noopener">搜狐 · 在 TikTok 月入超 90 万美金，深圳跨境大卖仅靠一条充电线？（2026-01-04）</a><em>sohu.com</em></span></li>
+<li><span class="n">11</span><span><a href="https://m.chwang.com/article/203380265311" target="_blank" rel="noopener">出海网 / 钛动 · 一颗「胶囊充电宝」入账 200 万（2026-03-17）</a><em>chwang.com</em></span></li>
+<li><span class="n">12</span><span><a href="https://www.anker.com/uk/about-oneanker" target="_blank" rel="noopener">Anker 官网 · About OneAnker</a><em>anker.com</em></span></li>
+<li><span class="n">13</span><span><a href="https://www.anker-in.com/posts/ifa2026" target="_blank" rel="noopener">Anker Innovations · Anker Unifies Its Brands Under a Single Name（2026-09-17）</a><em>anker-in.com</em></span></li>
+<li><span class="n">14</span><span><a href="http://notice.10jqka.com.cn/api/pdf/962bea147bdce3ce.pdf" target="_blank" rel="noopener">安克创新 · 2026 年半年度报告</a><em>10jqka.com.cn</em></span></li>
+      </ol>
+      <p class="src-note">局限说明：① 粉丝数、互动率、均播为第三方榜单估算，入库前需在 TikTok 主页 / 官方后台复核；② Buzzlytics、Orbitvibe 为全球榜，非纯美区；③ 公开报道未披露 Anker 各案例的 ROI / GMV 归因，漏斗中的单达人产出、单视频出单与件均价为公开数字换算，非官方披露；④ 达人报价为公开估算区间；⑤ 本库不含达人邮箱，可在主页简介或链接工具补全。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const CREATORS = [{"no": 1, "name": "CUKTECH_official", "handle": "cuktech_official", "followers": 58000, "views": 1000000, "likes": 1100, "er": 1.9, "vr": 900, "region": "美国", "topics": "充电宝 / 快充 / 移动配件", "audience": "科技爱好者、旅行者、手机用户", "acct": "品牌自营号", "level": "尾部", "priority": "—（观察）", "pri": "观察", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@cuktech_official", "note": "充电品牌 CUKTECH 美区自营号（竞品观察）"}, {"no": 2, "name": "cuktech_asia", "handle": "cuktech_asia", "followers": 52000, "views": 729300, "likes": 791, "er": 1.5, "vr": 900, "region": "美国", "topics": "充电宝 / 快充 / 移动配件", "audience": "科技爱好者、智能手机用户、数码爱好者", "acct": "品牌自营号", "level": "尾部", "priority": "—（观察）", "pri": "观察", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@cuktech_asia", "note": "充电品牌 CUKTECH 美区自营号（竞品观察）"}, {"no": 3, "name": "Apple Explained", "handle": "appleexplainedofficial", "followers": 148100, "views": 173800, "likes": 9400, "er": 6.0, "vr": 117.0, "region": "美国", "topics": "Apple / iPhone / 科技", "audience": "科技爱好者、苹果用户、科技从业者", "acct": "达人", "level": "腰部", "priority": "高", "pri": "高", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@appleexplainedofficial", "note": "苹果生态内容，互动率 6%"}, {"no": 4, "name": "Nathan Espinoza", "handle": "nathanespinoza", "followers": 719900, "views": 172800, "likes": 12300, "er": 1.7, "vr": 24.0, "region": "美国", "topics": "iPhone / 科技 / 音频", "audience": "科技爱好者、消费者、学生", "acct": "达人", "level": "腰部", "priority": "中", "pri": "中", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@nathanespinoza", "note": "iPhone/音频内容，适合耳机/充电宝类"}, {"no": 5, "name": "Oandys", "handle": "oandystech", "followers": 7100, "views": 137400, "likes": 1200, "er": 17.0, "vr": 900, "region": "美国", "topics": "无线充电 / MagSafe / iPhone", "audience": "科技爱好者、苹果用户、数码爱好者", "acct": "达人", "level": "纳米", "priority": "高", "pri": "高", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@oandystech", "note": "无线充/MagSafe 垂类，小体量高播放"}, {"no": 6, "name": "Yendry Cayo Tech", "handle": "yendrycayo_tech", "followers": 87400, "views": 128200, "likes": 5500, "er": 6.0, "vr": 147.0, "region": "美国", "topics": "iPhone / iOS / iPhone 技巧", "audience": "开发者、科技爱好者、iPhone 用户", "acct": "达人", "level": "尾部", "priority": "高", "pri": "高", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@yendrycayo_tech", "note": "iPhone 技巧内容，互动率 6%"}, {"no": 7, "name": "ROMINA", "handle": "rominagafur", "followers": 21800000, "views": 96100, "likes": 4100, "er": 0, "vr": 0.4, "region": "美国", "topics": "iPhone / 开箱 / 科技", "audience": "科技爱好者、iPhone 用户、内容创作者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@rominagafur", "note": ""}, {"no": 8, "name": "Val", "handle": "valstechtalk", "followers": 337000, "views": 72200, "likes": 3700, "er": 1.1, "vr": 21.0, "region": "美国", "topics": "iPhone / 手机壳 / iPhone 技巧", "audience": "科技爱好者、社交媒体用户、iPhone 用户", "acct": "达人", "level": "腰部", "priority": "中", "pri": "中", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@valstechtalk", "note": ""}, {"no": 9, "name": "AnkerOfficial", "handle": "ankerofficial", "followers": 721900, "views": 70400, "likes": 1200, "er": 0.2, "vr": 10.0, "region": "美国", "topics": "充电 / 电子 / 抽奖活动", "audience": "消费者、科技爱好者、零售商", "acct": "品牌自营号", "level": "腰部", "priority": "—（观察）", "pri": "观察", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@ankerofficial", "note": "Anker 品牌美区官号（品牌自营）"}, {"no": 10, "name": "Tech Gear Talk", "handle": "techgeartalk", "followers": 20300, "views": 43700, "likes": 2200, "er": 11.0, "vr": 216.0, "region": "美国", "topics": "手机 / 科技测评 / 苹果产品", "audience": "科技爱好者、消费者、测评爱好者", "acct": "达人", "level": "尾部", "priority": "高", "pri": "高", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@techgeartalk", "note": "手机/苹果测评，互动率 11%"}, {"no": 11, "name": "cedlom", "handle": "cedlom", "followers": 359600, "views": 37100, "likes": 1400, "er": 0.4, "vr": 10.0, "region": "美国", "topics": "科技 / 生活方式 / 数码", "audience": "科技爱好者、消费者、测评爱好者", "acct": "达人", "level": "腰部", "priority": "低", "pri": "低", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@cedlom", "note": ""}, {"no": 12, "name": "Milesabovetech", "handle": "milesabovetech", "followers": 948300, "views": 36300, "likes": 2500, "er": 0.3, "vr": 3.8, "region": "美国", "topics": "苹果 / iPhone / 数码", "audience": "科技爱好者、iPhone 用户、数码消费者", "acct": "达人", "level": "腰部", "priority": "低", "pri": "低", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@milesabovetech", "note": ""}, {"no": 13, "name": "Techboi", "handle": "makhirtech", "followers": 115000, "views": 27600, "likes": 1200, "er": 1.1, "vr": 24.0, "region": "美国", "topics": "复古科技 / iPhone / 手机", "audience": "科技爱好者、苹果粉、智能手机用户", "acct": "达人", "level": "腰部", "priority": "中", "pri": "中", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@makhirtech", "note": ""}, {"no": 14, "name": "Ammar Hakim", "handle": "appleshark.com", "followers": 10200, "views": 26500, "likes": 310, "er": 3.0, "vr": 260.0, "region": "美国", "topics": "iPhone / 苹果 / 科技", "audience": "科技爱好者、iPhone 用户、科技转售", "acct": "达人", "level": "尾部", "priority": "高", "pri": "高", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@appleshark.com", "note": "iPhone 垂类，播放/粉丝比 260%"}, {"no": 15, "name": "Anker Adventures", "handle": "anker_adventures", "followers": 31200, "views": 21200, "likes": 278, "er": 0.9, "vr": 68.0, "region": "美国", "topics": "便携储能 / 户外 / 充电方案", "audience": "户外爱好者、科技用户、旅行者", "acct": "品牌自营号", "level": "尾部", "priority": "—（观察）", "pri": "观察", "source": "NanoInfluencer 美区充电榜", "link": "https://www.tiktok.com/@anker_adventures", "note": "Anker 户外/储能内容号（品牌自营）"}, {"no": 16, "name": "Carterpcs", "handle": "carterpcs", "followers": 7700000, "views": 931000, "likes": null, "er": 9.8, "vr": null, "region": "美国", "topics": "PC 装机 / 硬件测评", "audience": "科技爱好者、PC 玩家", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Buzzlytics Tech Top 50 (2026.12)", "link": "https://www.tiktok.com/@carterpcs", "note": "LA 科技创作者，PC/硬件测评，曾合作 Intel、NVIDIA 等"}, {"no": 17, "name": "Corbin", "handle": "corbinmillet", "followers": 6000000, "views": 2600000, "likes": null, "er": 9.6, "vr": null, "region": "美国", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Buzzlytics Tech Top 50 (2026.12)", "link": "https://www.tiktok.com/@corbinmillet", "note": "粉丝/单条播放/互动率来自该榜；互动率口径为单条均值"}, {"no": 18, "name": "Kyle Krueger", "handle": "kylekruegerr", "followers": 5400000, "views": 335000, "likes": null, "er": 11.2, "vr": null, "region": "美国", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Buzzlytics Tech Top 50 (2026.12)", "link": "https://www.tiktok.com/@kylekruegerr", "note": "粉丝/单条播放/互动率来自该榜；互动率口径为单条均值"}, {"no": 19, "name": "Matty McTech", "handle": "setupspawn", "followers": 5200000, "views": 97600, "likes": null, "er": 11.9, "vr": null, "region": "美国", "topics": "科技 / 桌面搭配", "audience": "科技爱好者、数码消费者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Buzzlytics Tech Top 50 (2026.12)", "link": "https://www.tiktok.com/@setupspawn", "note": "桌面搭配/科技，互动率 11.9%"}, {"no": 20, "name": "Parker Burton", "handle": "imparkerburton", "followers": 3600000, "views": 372000, "likes": null, "er": 10.2, "vr": null, "region": "美国", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Buzzlytics Tech Top 50 (2026.12)", "link": "https://www.tiktok.com/@imparkerburton", "note": "粉丝/单条播放/互动率来自该榜；互动率口径为单条均值"}, {"no": 21, "name": "TechJoyce", "handle": "techjoyce", "followers": 2900000, "views": 903000, "likes": null, "er": 11.6, "vr": null, "region": "加拿大", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Buzzlytics Tech Top 50 (2026.12)", "link": "https://www.tiktok.com/@techjoyce", "note": "Buzzlytics 口径互动率 11.6%；Orbitvibe 口径 3.5%"}, {"no": 22, "name": "Mrwhosetheboss", "handle": "mrwhosetheboss", "followers": 2700000, "views": null, "likes": null, "er": 4.9, "vr": null, "region": "英国", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@mrwhosetheboss", "note": "英国头部科技创作者（Arun Maini）"}, {"no": 23, "name": "Faisal Alsaif", "handle": "falsaif", "followers": 3700000, "views": null, "likes": null, "er": 0.1, "vr": null, "region": "沙特阿拉伯", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@falsaif", "note": "沙特科技创作者，3.7M 粉但互动率 0.1%"}, {"no": 24, "name": "TA Tech Tips", "handle": "tatechtips", "followers": 3600000, "views": null, "likes": null, "er": 0.7, "vr": null, "region": "英国", "topics": "科技技巧", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@tatechtips", "note": "仅粉丝/互动率；该榜为全球科技创作者榜"}, {"no": 25, "name": "Pablo Emiliano Sánchez Campos", "handle": "pabloelectrum", "followers": 3200000, "views": null, "likes": null, "er": 6.9, "vr": null, "region": "墨西哥", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "高", "pri": "高", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@pabloelectrum", "note": "墨西哥科技创作者，互动率 6.9%"}, {"no": 26, "name": "Гратка — про VR и девайсы", "handle": "granatka94", "followers": 3400000, "views": null, "likes": null, "er": 0.3, "vr": null, "region": "荷兰", "topics": "VR / 数码设备", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@granatka94", "note": "仅粉丝/互动率；该榜为全球科技创作者榜"}, {"no": 27, "name": "Rafa Estelles Tatay", "handle": "rafatatay", "followers": 3000000, "views": null, "likes": null, "er": 0.1, "vr": null, "region": "西班牙", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@rafatatay", "note": "仅粉丝/互动率；该榜为全球科技创作者榜"}, {"no": 28, "name": "addict.tech", "handle": "addict.tech", "followers": 1900000, "views": null, "likes": null, "er": 0.4, "vr": null, "region": "法国", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@addict.tech", "note": "仅粉丝/互动率；该榜为全球科技创作者榜"}, {"no": 29, "name": "Scott Polderman", "handle": "scottpolderman", "followers": 1700000, "views": null, "likes": null, "er": 0.2, "vr": null, "region": "美国", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@scottpolderman", "note": "仅粉丝/互动率；该榜为全球科技创作者榜"}, {"no": 30, "name": "Happy Tech", "handle": "soyhappytips", "followers": 3600000, "views": null, "likes": null, "er": 0.1, "vr": null, "region": "哥伦比亚", "topics": "科技", "audience": "科技爱好者", "acct": "达人", "level": "头部", "priority": "低", "pri": "低", "source": "Orbitvibe Top Tech Creators (2026.12.25)", "link": "https://www.tiktok.com/@soyhappytips", "note": "仅粉丝/互动率；该榜为全球科技创作者榜"}];
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const fmtInt = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('en-US');
+  const fmtCompact = n => {
+    if (n === null || n === undefined) return '—';
+    if (n >= 1e6) return (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M';
+    if (n >= 1e4) return (n/1e3).toFixed(1).replace(/\.0$/,'') + 'K';
+    return Math.round(n).toLocaleString('en-US');
+  };
+  const fmtPct = v => (v === null || v === undefined) ? '—' : v.toFixed(1) + '%';
+  const fmtVR = v => (v === null || v === undefined) ? '—' : (v >= 100 ? '≥' + Math.round(v) + '%' : v.toFixed(1) + '%');
+  const N = CREATORS.length;
+  const PRI_ORDER = ['高','中','低','观察'];
+  const PRI_COLOR = { '高':'#F2A03D', '中':'#3FB68B', '低':'#6B7889', '观察':'#E2614D' };
+  const TIER_ORDER = ['头部','腰部','尾部','纳米'];
+
+  /* ===== tabs ===== */
+  function go(v){
+    $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    $$('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
+    try { history.replaceState(null, '', '#' + v); } catch(e){}
+  }
+  $$('#tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+  if (location.hash) {
+    const hv = location.hash.slice(1);
+    if (document.getElementById('view-' + hv)) go(hv);
+  }
+
+  /* ===== overview: donut ===== */
+  (function(){
+    const counts = PRI_ORDER.map(p => CREATORS.filter(c => c.pri === p).length);
+    const total = counts.reduce((a,b) => a+b, 0);
+    const R = 66, C = 2 * Math.PI * R;
+    let off = 0;
+    let h = '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="24"/>';
+    PRI_ORDER.forEach((p,i) => {
+      const frac = counts[i] / total;
+      const len = Math.max(0.5, frac * C - 2.5);
+      h += '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="' + PRI_COLOR[p] + '" stroke-width="24" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 100 100)"/>';
+      off += frac * C;
+    });
+    $('#donut').innerHTML = h;
+    $('#donutPct').textContent = Math.round(counts[0] / total * 100) + '%';
+    $('#donutLg').innerHTML = PRI_ORDER.map((p,i) =>
+      '<div class="lg-row"><i style="background:' + PRI_COLOR[p] + '"></i><span>' + (p === '观察' ? '品牌号 · 观察' : p + '优先级') + '</span><b>' + counts[i] + '</b><em>' + Math.round(counts[i] / total * 100) + '%</em></div>'
+    ).join('');
+  })();
+
+  /* ===== overview: tier ===== */
+  (function(){
+    const counts = TIER_ORDER.map(t => CREATORS.filter(c => c.level === t).length);
+    const colors = ['#5B8DEF','#7FA6F5','#A9C2FA','#D3E0FF'];
+    $('#tierStack').innerHTML = counts.map((n,i) => '<i style="width:' + (n / N * 100).toFixed(2) + '%;background:' + colors[i] + '" title="' + TIER_ORDER[i] + ' ' + n + '"></i>').join('');
+    $('#tierList').innerHTML = TIER_ORDER.map((t,i) =>
+      '<div class="tl-row"><i style="background:' + colors[i] + '"></i><span>' + t + '</span><span class="tl-bar"><i style="width:' + (counts[i] / counts[0] * 100).toFixed(1) + '%"></i></span><b>' + counts[i] + '</b><em>' + Math.round(counts[i] / N * 100) + '%</em></div>'
+    ).join('');
+  })();
+
+  /* ===== overview: region ===== */
+  (function(){
+    const rc = {};
+    CREATORS.forEach(c => { rc[c.region] = (rc[c.region] || 0) + 1; });
+    const arr = Object.keys(rc).map(k => ({label:k, n:rc[k]})).sort((a,b) => b.n - a.n || a.label.localeCompare(b.label, 'zh'));
+    const max = arr[0].n;
+    $('#regionBars').innerHTML = arr.map(r =>
+      '<div class="hrow"><span class="hl">' + esc(r.label) + '</span><span class="tk"><i style="width:' + (r.n / max * 100).toFixed(1) + '%"></i></span><span class="hv">' + r.n + '<em>' + Math.round(r.n / N * 100) + '%</em></span></div>'
+    ).join('');
+  })();
+
+  /* ===== overview: ER top 10 ===== */
+  (function(){
+    const arr = CREATORS.filter(c => c.acct !== '品牌自营号').slice().sort((a,b) => b.er - a.er).slice(0, 10);
+    const max = arr[0].er;
+    $('#erBars').innerHTML = arr.map((c,i) =>
+      '<div class="hrow"><span class="rn">' + String(i+1).padStart(2,'0') + '</span><span class="hl" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="tk"><i style="width:' + (c.er / max * 100).toFixed(1) + '%"></i></span><span class="hv">' + c.er.toFixed(1) + '%</span></div>'
+    ).join('');
+  })();
+
+  /* ===== overview: scatter ===== */
+  (function(){
+    const svg = $('#scatter'), tip = $('#scTip'), wrap = svg.parentElement;
+    const W = 860, H = 320, L = 52, R = 16, T = 16, B = 34;
+    const pw = W - L - R, ph = H - T - B;
+    const xMin = Math.log10(5000), xMax = Math.log10(30000000), yMax = 20;
+    const sx = f => L + (Math.log10(Math.max(f,1)) - xMin) / (xMax - xMin) * pw;
+    const sy = e => T + ph - Math.min(e, yMax) / yMax * ph;
+    const xth = sx(1000000), yth = sy(5);
+    let h = '<rect x="' + L + '" y="' + T + '" width="' + (xth - L).toFixed(1) + '" height="' + (yth - T).toFixed(1) + '" fill="rgba(242,160,61,.05)"/>';
+    h += '<rect x="' + xth.toFixed(1) + '" y="' + T + '" width="' + (W - R - xth).toFixed(1) + '" height="' + (yth - T).toFixed(1) + '" fill="rgba(91,141,239,.045)"/>';
+    [0,5,10,15,20].forEach(v => {
+      const y = sy(v);
+      h += '<line x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + (W-R) + '" y2="' + y.toFixed(1) + '" stroke="rgba(255,255,255,.055)"/>';
+      h += '<text x="' + (L-8) + '" y="' + (y+3.2).toFixed(1) + '" text-anchor="end" class="ax">' + v + '%</text>';
+    });
+    [[10000,'10K'],[100000,'100K'],[1000000,'1M'],[10000000,'10M']].forEach(([v,t]) => {
+      const x = sx(v);
+      h += '<line x1="' + x.toFixed(1) + '" y1="' + T + '" x2="' + x.toFixed(1) + '" y2="' + (T+ph) + '" stroke="rgba(255,255,255,.05)"/>';
+      h += '<text x="' + x.toFixed(1) + '" y="' + (H-12) + '" text-anchor="middle" class="ax">' + t + '</text>';
+    });
+    h += '<line x1="' + xth.toFixed(1) + '" y1="' + T + '" x2="' + xth.toFixed(1) + '" y2="' + (T+ph) + '" stroke="#F2A03D" stroke-opacity=".5" stroke-dasharray="4 4"/>';
+    h += '<line x1="' + L + '" y1="' + yth.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yth.toFixed(1) + '" stroke="#F2A03D" stroke-opacity=".5" stroke-dasharray="4 4"/>';
+    h += '<text x="' + (xth+5).toFixed(1) + '" y="' + (T+11) + '" class="ax" fill="#F2A03D">100 万粉</text>';
+    h += '<text x="' + (L+5) + '" y="' + (yth-5).toFixed(1) + '" class="ax" fill="#F2A03D">5% 门槛</text>';
+    h += '<line x1="' + L + '" y1="' + (T+ph) + '" x2="' + (W-R) + '" y2="' + (T+ph) + '" stroke="rgba(255,255,255,.16)"/>';
+    h += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T+ph) + '" stroke="rgba(255,255,255,.16)"/>';
+    const pts = CREATORS.map(c => ({x:sx(c.followers), y:sy(c.er), r:3.5 + c.er * 0.42, c:c}));
+    function free(x0, x1, yb){
+      return !pts.some(p => p.x + p.r > x0 && p.x - p.r < x1 && p.y + p.r > yb - 8.5 && p.y - p.r < yb + 2.5);
+    }
+    const lx = L + 10, rx = W - R - 10, lw = 112;
+    let offR = 22;
+    const offs = [22,26,30,34,38,44,50];
+    for (let i = 0; i < offs.length; i++){ if (free(rx - lw, rx, yth + offs[i])) { offR = offs[i]; break; } }
+    h += '<text x="' + lx + '" y="' + (T + ph - 9) + '" class="ql">小号低互动 · 观察</text>';
+    h += '<text x="' + rx + '" y="' + (yth + offR).toFixed(1) + '" text-anchor="end" class="ql">大号低互动 · 仅曝光</text>';
+    h += '<text x="' + lx + '" y="' + (T + 13) + '" class="ql hot">小号高互动 · 优先</text>';
+    h += '<text x="' + rx + '" y="' + (T + 13) + '" text-anchor="end" class="ql">大号高互动 · 重点</text>';
+    pts.forEach((p, i) => {
+      const cls = p.c.pri === '观察' ? 'brand' : p.c.pri === '高' ? 'high' : p.c.pri === '中' ? 'mid' : 'low';
+      h += '<circle class="pt ' + cls + '" data-i="' + i + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '"/>';
+    });
+    const top = CREATORS.filter(c => c.acct !== '品牌自营号').reduce((a,b) => b.er > a.er ? b : a);
+    const maxf = CREATORS.reduce((a,b) => b.followers > a.followers ? b : a);
+    h += '<text x="' + (sx(top.followers) + 13).toFixed(1) + '" y="' + (sy(top.er) - 6).toFixed(1) + '" class="an">' + esc(top.name) + ' · ' + top.er.toFixed(1) + '%</text>';
+    h += '<text x="' + (sx(maxf.followers) - 9).toFixed(1) + '" y="' + (sy(maxf.er) - 6).toFixed(1) + '" text-anchor="end" class="an">' + esc(maxf.name) + ' · 2,180 万粉</text>';
+    svg.innerHTML = h;
+    svg.querySelectorAll('.pt').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        const c = CREATORS[+el.dataset.i];
+        tip.innerHTML = '<b>' + esc(c.name) + '</b><span>@' + esc(c.handle) + ' · ' + esc(c.level) + ' · 优先级 ' + esc(c.pri) + '</span><span>' + fmtInt(c.followers) + ' 粉 · 互动率 ' + c.er.toFixed(1) + '%</span>';
+        const sr = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+        const left = (sr.left - wr.left) + (+el.getAttribute('cx')) / W * sr.width;
+        const top = (sr.top - wr.top) + (+el.getAttribute('cy')) / H * sr.height;
+        tip.style.left = Math.max(90, Math.min(wr.width - 90, left)) + 'px';
+        tip.style.top = Math.max(50, top) + 'px';
+        tip.style.opacity = 1;
+      });
+      el.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+    });
+  })();
+
+  /* ===== data table ===== */
+  (function(){
+    const state = { q:'', level:'all', pri:'all', acct:'all', sortK:null, sortD:-1 };
+    const tbody = $('#dtBody');
+    const priCls = p => p === '高' ? 'ph' : p === '中' ? 'pm' : p === '低' ? 'pl' : 'pb';
+    function filtered(){
+      let rows = CREATORS.filter(c => {
+        if (state.level !== 'all' && c.level !== state.level) return false;
+        if (state.pri !== 'all' && c.pri !== state.pri) return false;
+        if (state.acct !== 'all' && c.acct !== state.acct) return false;
+        if (state.q) {
+          const hay = (c.name + ' ' + c.handle + ' ' + c.topics + ' ' + c.audience + ' ' + c.region + ' ' + c.level + ' ' + c.pri + ' ' + c.note).toLowerCase();
+          if (hay.indexOf(state.q.toLowerCase()) === -1) return false;
+        }
+        return true;
+      });
+      if (state.sortK) {
+        const k = state.sortK;
+        rows = rows.slice().sort((a,b) => {
+          const av = a[k], bv = b[k];
+          if (av == null && bv == null) return 0;
+          if (av == null) return 1;
+          if (bv == null) return -1;
+          return (av - bv) * state.sortD;
+        });
+      }
+      return rows;
+    }
+    function render(){
+      const rows = filtered();
+      $('#dtShown').textContent = rows.length;
+      $('#dtCount').textContent = rows.length + ' / ' + CREATORS.length + ' 条';
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="13" class="empty">没有匹配的达人，换个关键词或筛选条件</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(c =>
+        '<tr>' +
+        '<td class="num">' + String(c.no).padStart(2,'0') + '</td>' +
+        '<td class="c-strong">' + esc(c.name) + '</td>' +
+        '<td class="c-dim">@' + esc(c.handle) + '</td>' +
+        '<td class="num">' + fmtInt(c.followers) + '</td>' +
+        '<td class="num">' + fmtInt(c.views) + '</td>' +
+        '<td class="num c-acc">' + fmtPct(c.er) + '</td>' +
+        '<td class="num">' + fmtVR(c.vr) + '</td>' +
+        '<td>' + esc(c.region) + '</td>' +
+        '<td class="c-topics" title="' + esc(c.topics) + '">' + esc(c.topics) + '</td>' +
+        '<td>' + (c.acct === '品牌自营号' ? '<span class="tag">品牌自营号</span>' : '<span class="c-dim">达人</span>') + '</td>' +
+        '<td>' + esc(c.level) + '</td>' +
+        '<td><span class="pri ' + priCls(c.pri) + '"><i></i>' + esc(c.pri) + '</span></td>' +
+        '<td><a class="link" href="' + esc(c.link) + '" target="_blank" rel="noopener">打开 ↗</a></td>' +
+        '</tr>'
+      ).join('');
+    }
+    $('#dtSearch').addEventListener('input', e => { state.q = e.target.value.trim(); render(); });
+    $('#dtLevel').addEventListener('change', e => { state.level = e.target.value; render(); });
+    $('#dtPri').addEventListener('change', e => { state.pri = e.target.value; render(); });
+    $('#dtAcct').addEventListener('change', e => { state.acct = e.target.value; render(); });
+    $$('#dtTable th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.dataset.k;
+        if (state.sortK === k) state.sortD = -state.sortD; else { state.sortK = k; state.sortD = -1; }
+        $$('#dtTable th.sortable').forEach(x => x.classList.remove('asc','desc'));
+        th.classList.add(state.sortD === -1 ? 'desc' : 'asc');
+        render();
+      });
+    });
+    render();
+  })();
+
+  /* ===== pivot table ===== */
+  (function(){
+    const FIELDS = [
+      {k:'level', label:'达人分层', order:['头部','腰部','尾部','纳米']},
+      {k:'region', label:'受众地区'},
+      {k:'pri', label:'建联优先级', order:['高','中','低','观察']},
+      {k:'acct', label:'账号类型', order:['达人','品牌自营号']}
+    ];
+    const VALS = [
+      {k:'count', label:'达人数（计数）', fmt:v => fmtInt(v)},
+      {k:'er', label:'平均互动率', fmt:v => fmtPct(v)},
+      {k:'followers', label:'平均粉丝数', fmt:v => fmtCompact(v)},
+      {k:'vr', label:'平均播放 / 粉丝比', fmt:v => fmtVR(v)}
+    ];
+    const rowSel = $('#pvRow'), colSel = $('#pvCol'), valSel = $('#pvVal'), filterSel = $('#pvFilter');
+    FIELDS.forEach(f => rowSel.add(new Option(f.label, f.k)));
+    colSel.add(new Option('无', ''));
+    FIELDS.forEach(f => colSel.add(new Option(f.label, f.k)));
+    VALS.forEach(v => valSel.add(new Option(v.label, v.k)));
+    rowSel.value = 'level'; colSel.value = 'pri'; valSel.value = 'count'; filterSel.value = 'all';
+    const field = k => FIELDS.filter(f => f.k === k)[0];
+    const valDef = k => VALS.filter(v => v.k === k)[0];
+    function orderVals(f, list){
+      const present = {};
+      list.forEach(c => { present[c[f.k]] = 1; });
+      if (f.order) return f.order.filter(v => present[v]);
+      const cnt = {};
+      list.forEach(c => { cnt[c[f.k]] = (cnt[c[f.k]] || 0) + 1; });
+      return Object.keys(present).sort((a,b) => cnt[b] - cnt[a] || String(a).localeCompare(String(b), 'zh'));
+    }
+    function agg(list, vk){
+      if (!list.length) return null;
+      if (vk === 'count') return list.length;
+      const vals = list.map(c => c[vk]).filter(v => v !== null && v !== undefined);
+      if (!vals.length) return null;
+      let s = 0; for (let i = 0; i < vals.length; i++) s += vals[i];
+      return s / vals.length;
+    }
+    function render(){
+      const rk = rowSel.value, vk = valSel.value, fk = filterSel.value;
+      let ck = colSel.value;
+      if (ck && ck === rk) { ck = ''; colSel.value = ''; }
+      const rf = field(rk), cf = ck ? field(ck) : null, vd = valDef(vk);
+      const data = CREATORS.filter(c => fk === 'all' ? true : c.acct !== '品牌自营号');
+      const rowVals = orderVals(rf, data);
+      const colVals = cf ? orderVals(cf, data) : ['__all__'];
+      const cells = rowVals.map(rv => colVals.map(cv => agg(data.filter(c => c[rk] === rv && (cv === '__all__' || c[ck] === cv)), vk)));
+      const rowTotals = rowVals.map(rv => agg(data.filter(c => c[rk] === rv), vk));
+      const colTotals = colVals.map(cv => agg(data.filter(c => cv === '__all__' || c[ck] === cv), vk));
+      const grand = agg(data, vk);
+      const flat = [];
+      cells.forEach(r => r.forEach(v => { if (v !== null) flat.push(v); }));
+      const maxV = flat.length ? Math.max.apply(null, flat) : 1;
+      let h = '<thead><tr><th class="pv-corner">' + esc(rf.label) + ' ＼ ' + (cf ? esc(cf.label) : '汇总') + '</th>';
+      if (cf) colVals.forEach(cv => { h += '<th>' + esc(cv) + '</th>'; });
+      h += '<th>总计</th></tr></thead><tbody>';
+      rowVals.forEach((rv, ri) => {
+        h += '<tr><th class="pv-rowh">' + esc(rv) + '</th>';
+        colVals.forEach((cv, ci) => {
+          const v = cells[ri][ci];
+          const bg = v === null ? '' : ' style="background:rgba(242,160,61,' + (0.04 + 0.32 * (v / maxV)).toFixed(3) + ')"';
+          h += '<td class="pv-cell"' + bg + '>' + (v === null ? '<span class="pv-null">—</span>' : esc(vd.fmt(v))) + '</td>';
+        });
+        h += '<td class="pv-total">' + (rowTotals[ri] === null ? '—' : esc(vd.fmt(rowTotals[ri]))) + '</td></tr>';
+      });
+      h += '<tr class="pv-grand"><th class="pv-rowh">总计</th>';
+      colVals.forEach((_, ci) => { h += '<td class="pv-cell">' + (colTotals[ci] === null ? '—' : esc(vd.fmt(colTotals[ci]))) + '</td>'; });
+      h += '<td class="pv-total">' + (grand === null ? '—' : esc(vd.fmt(grand))) + '</td></tr></tbody>';
+      $('#pvTable').innerHTML = h;
+      $('#pvDesc').textContent = '行：' + rf.label + (cf ? ' · 列：' + cf.label : '') + ' · 值：' + vd.label + (fk === 'nonbrand' ? ' · 仅非品牌号' : '');
+      $('#pvTitle').textContent = vd.label + ' 透视表';
+      const chips = ['行 ' + rf.label];
+      if (cf) chips.push('列 ' + cf.label);
+      chips.push('值 ' + vd.label);
+      if (fk === 'nonbrand') chips.push('筛选 非品牌号');
+      $('#pvChips').innerHTML = chips.map(t => '<span>' + esc(t) + '</span>').join('');
+      let maxT = 0; rowTotals.forEach(v => { if (v !== null && v > maxT) maxT = v; });
+      if (!maxT) maxT = 1;
+      $('#pvChartTitle').textContent = '按「' + rf.label + '」汇总 · ' + vd.label;
+      $('#pvChartSub').textContent = cf ? '各行总计（跨列合计）' : '各行汇总';
+      $('#pvBars').innerHTML = rowVals.map((rv, ri) => {
+        const v = rowTotals[ri];
+        const w = v === null ? 0 : Math.max(2, v / maxT * 100);
+        return '<div class="pvbar"><span class="pvb-l" title="' + esc(rv) + '">' + esc(rv) + '</span><span class="pvb-t"><i style="width:' + w.toFixed(1) + '%"></i></span><span class="pvb-v">' + (v === null ? '—' : esc(vd.fmt(v))) + '</span></div>';
+      }).join('');
+    }
+    [rowSel, colSel, valSel, filterSel].forEach(s => s.addEventListener('change', render));
+    render();
+  })();
+
+  /* ===== VLOOKUP ===== */
+  (function(){
+    const VCOLS = [
+      {x:'C', k:'handle', name:'TikTok 账号', fmt:v => '@' + v},
+      {x:'D', k:'followers', name:'粉丝数', fmt:v => fmtInt(v)},
+      {x:'E', k:'views', name:'单条播放（估）', fmt:v => fmtInt(v)},
+      {x:'F', k:'likes', name:'平均点赞', fmt:v => fmtInt(v)},
+      {x:'G', k:'er', name:'互动率', fmt:v => fmtPct(v)},
+      {x:'H', k:'vr', name:'播放 / 粉丝比', fmt:v => fmtVR(v)},
+      {x:'I', k:'region', name:'地区', fmt:v => v},
+      {x:'J', k:'topics', name:'内容标签', fmt:v => v},
+      {x:'K', k:'audience', name:'受众画像', fmt:v => v},
+      {x:'L', k:'acct', name:'账号类型', fmt:v => v},
+      {x:'M', k:'level', name:'达人分层', fmt:v => v},
+      {x:'N', k:'pri', name:'建联优先级', fmt:v => v},
+      {x:'O', k:'source', name:'数据来源', fmt:v => v},
+      {x:'P', k:'link', name:'主页链接', fmt:v => v},
+      {x:'Q', k:'note', name:'备注', fmt:v => v}
+    ];
+    const valIn = $('#lkVal'), colSel = $('#lkCol');
+    VCOLS.forEach((c, i) => colSel.add(new Option(c.x + ' 列 · ' + c.name + '（' + (i + 1) + '）', i + 1)));
+    colSel.value = '5'; valIn.value = 'oandystech';
+    function render(){
+      let raw = valIn.value.trim();
+      if (raw.charAt(0) === '@') raw = raw.slice(1);
+      const key = raw.toLowerCase();
+      const idx = +colSel.value || 1;
+      const f = VCOLS[idx - 1];
+      $('#lkFormula').innerHTML = '<span class="t-fn">=VLOOKUP(</span><span class="t-val">"' + esc(raw) + '"</span><span class="t-p">, </span><span class="t-rng">达人资源库!$C$4:$Q$33</span><span class="t-p">, </span><span class="t-idx">' + idx + '</span><span class="t-p">, </span><span class="t-bool">FALSE</span><span class="t-fn">)</span>';
+      const rec = CREATORS.filter(c => c.handle.toLowerCase() === key)[0];
+      const out = $('#lkOut');
+      if (!rec) {
+        $('#lkBadge').innerHTML = '<span class="badge bad">#N/A</span>';
+        out.innerHTML = '<div class="lk-na"><div class="lk-big na">#N/A</div><p>精确匹配失败：在 <code>达人资源库!$C$4:$Q$33</code> 的首列（C 列 TikTok 账号）中没有找到 <b>“' + esc(raw || '(空)') + '”</b>。</p><p class="lk-sub2">FALSE 只认完全一致的账号（不区分大小写）；可以点「随机换一个」再试。</p></div>';
+        return;
+      }
+      const val = rec[f.k];
+      const disp = (val === null || val === undefined) ? '—' : String(f.fmt(val));
+      const isLong = ['handle','topics','audience','source','note','link'].indexOf(f.k) !== -1;
+      $('#lkBadge').innerHTML = '<span class="badge ok">精确匹配成功</span>';
+      const cells = VCOLS.map(c => {
+        const v = rec[c.k];
+        const d = (v === null || v === undefined) ? '—' : String(c.fmt(v));
+        const inner = c.k === 'link' ? '<a class="link" href="' + esc(v) + '" target="_blank" rel="noopener">打开主页 ↗</a>' : esc(d);
+        return '<div class="lkc' + (c.x === f.x ? ' hit' : '') + '"><span class="lkc-l"><b>' + c.x + '</b> ' + esc(c.name) + '</span><span class="lkc-v">' + inner + '</span></div>';
+      }).join('');
+      out.innerHTML = '<div class="lk-top"><div class="lk-meta">返回第 ' + idx + ' 列 · <b>' + f.x + ' 列</b> · ' + esc(f.name) + '</div>' +
+        '<div class="lk-big' + (isLong ? ' sm' : '') + '">' + esc(disp) + '</div>' +
+        '<div class="lk-who">' + esc(rec.name) + ' · @' + esc(rec.handle) + ' · ' + esc(rec.level) + ' · 优先级：' + esc(rec.pri) + '</div></div>' +
+        '<div class="lk-rowtitle">匹配到的整行（C' + (rec.no + 3) + ':Q' + (rec.no + 3) + '，第 ' + rec.no + ' 条记录；高亮为返回值）</div>' +
+        '<div class="lk-cells">' + cells + '</div>';
+    }
+    valIn.addEventListener('input', render);
+    colSel.addEventListener('change', render);
+    $('#lkRandom').addEventListener('click', () => {
+      const c = CREATORS[Math.floor(Math.random() * CREATORS.length)];
+      valIn.value = c.handle; render();
+    });
+    $('#lkMiss').addEventListener('click', () => { valIn.value = 'unknown_creator'; render(); });
+    render();
+  })();
+
+  /* ===== copy + modal ===== */
+  $$('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const el = document.getElementById(btn.dataset.copy);
+      const text = el ? el.innerText : '';
+      const done = () => { const old = btn.textContent; btn.textContent = '已复制'; btn.classList.add('done'); setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, () => {
+          const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch(e){}
+          ta.remove(); done();
+        });
+      } else {
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch(e){}
+        ta.remove(); done();
+      }
+    });
+  });
+  const modal = $('#srcModal');
+  $('#srcOpen').addEventListener('click', () => modal.classList.add('on'));
+  $('#srcClose').addEventListener('click', () => modal.classList.remove('on'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('on'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('on'); });
+})();
+</script>
+</body>
+</html>
